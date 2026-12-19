@@ -21,6 +21,22 @@ import Loader from '@components/common/Loader'
 // Register ScrollTrigger plugin
 gsap.registerPlugin(ScrollTrigger)
 
+const HAND_DRAWN_CIRCLE_PATH =
+  'M24 11.5 C46 6.2, 74 8.4, 104 7.1 C136 5.7, 162 5.4, 178 11.8 C190.5 17.2, 194.2 25.4, 190.6 33.6 C186.4 42.2, 166 45.2, 136 43.8 C104 42.2, 68 46.1, 34 43.1 C15.2 41.4, 6.4 33.2, 8.1 23.4 C9.7 14.2, 17.4 8.6, 32 8.4 C39.5 8.2, 46.8 8.8, 53.5 10.1'
+
+function HandDrawnCircle({ pathRef }) {
+  return (
+    <svg
+      className="hand-drawn-circle"
+      viewBox="0 0 200 48"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <path ref={pathRef} d={HAND_DRAWN_CIRCLE_PATH} />
+    </svg>
+  )
+}
+
 function decodeRouteSlug(raw) {
   if (!raw) return raw
   try {
@@ -56,6 +72,7 @@ const Product = () => {
   const [productProjects, setProductProjects] = useState([])
   const [isModelFormatMenuOpen, setIsModelFormatMenuOpen] = useState(false)
   const modelFormatMenuRef = useRef(null)
+  const modelFormatMenuMobileRef = useRef(null)
   
   // Refs для анимаций
   const productSectionRef = useRef(null)
@@ -63,6 +80,9 @@ const Product = () => {
   const modelContainerRef = useRef(null)
   const productInfoRefs = useRef([])
   const productContentBottomRef = useRef(null)
+  const downloadsCircleRef = useRef(null)
+  const downloadsCircleMobileRef = useRef(null)
+  const downloadsMobileRef = useRef(null)
   
   // Refs для product-details-section
   const productDetailsSectionRef = useRef(null)
@@ -172,6 +192,38 @@ const Product = () => {
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches
   }, [])
 
+  // Обводка PDF и 3D — рисуется как от руки
+  useEffect(() => {
+    if (!currentProduct) return
+    const isMobile = window.matchMedia('(max-width: 767px)').matches
+    const path = isMobile ? downloadsCircleMobileRef.current : downloadsCircleRef.current
+    if (!path) return
+
+    const length = path.getTotalLength()
+    if (prefersReducedMotion) {
+      gsap.set(path, { strokeDasharray: length, strokeDashoffset: 0 })
+      return
+    }
+
+    gsap.set(path, { strokeDasharray: length, strokeDashoffset: length })
+    const tween = gsap.to(path, {
+      strokeDashoffset: 0,
+      duration: 1.25,
+      delay: isMobile ? 0.15 : 1.05,
+      ease: 'power1.inOut',
+      scrollTrigger: isMobile && downloadsMobileRef.current ? {
+        trigger: downloadsMobileRef.current,
+        start: 'top 90%',
+        toggleActions: 'play none none none'
+      } : undefined
+    })
+
+    return () => {
+      tween.scrollTrigger?.kill()
+      tween.kill()
+    }
+  }, [currentProduct, prefersReducedMotion])
+
   // Анимации появления страницы
   useEffect(() => {
     if (!currentProduct || !productSectionRef.current) return
@@ -194,7 +246,7 @@ const Product = () => {
         gsap.set(productInfos, { opacity: 1, x: 0 })
       }
       if (contentBottom) {
-        gsap.set(contentBottom, { opacity: 1, y: 0, xPercent: -50 })
+        gsap.set(contentBottom, { opacity: 1, y: 0, xPercent: 0 })
       }
       setModelScale(1.1) // Устанавливаем финальный размер модели
       return
@@ -230,7 +282,7 @@ const Product = () => {
       gsap.set(contentBottom, {
         opacity: 0,
         y: 20,
-        xPercent: -50
+        xPercent: 0
       })
     }
 
@@ -362,7 +414,7 @@ const Product = () => {
         const contentBottomAnim = gsap.to(contentBottom, {
           opacity: 1,
           y: 0,
-          xPercent: -50,
+          xPercent: 0,
           duration: 0.8,
           delay: 0.7,
           ease: 'power3.out',
@@ -591,7 +643,9 @@ const Product = () => {
   useEffect(() => {
     if (!isModelFormatMenuOpen) return
     const handleClickOutside = (e) => {
-      if (modelFormatMenuRef.current && !modelFormatMenuRef.current.contains(e.target)) {
+      const inDesktop = modelFormatMenuRef.current?.contains(e.target)
+      const inMobile = modelFormatMenuMobileRef.current?.contains(e.target)
+      if (!inDesktop && !inMobile) {
         setIsModelFormatMenuOpen(false)
       }
     }
@@ -799,15 +853,6 @@ const Product = () => {
               className="product-content-top absolute inline-flex justify-between items-start"
             >
               <div className="product-content-nav">
-                {/* Вернуться в каталог */}
-                <Link 
-                  to="/products" 
-                  className="product-nav-link text-[14px] uppercase text-main-text hover:text-second-text transition-colors"
-                >
-                  <span className="product-nav-link-full">Вернуться в каталог</span>
-                  <span className="product-nav-link-short">Каталог</span>
-                </Link>
-
                 {/* Следующая модель */}
                 {nextProductPath ? (
                 <Link
@@ -972,13 +1017,160 @@ const Product = () => {
                       {currentProduct?.in_stock || 'не указано'}
                     </p>
                   </div>
+
+                  <div ref={downloadsMobileRef} className="product-downloads-mobile">
+                    <a
+                      href={currentProduct?.document_url || '#'}
+                      target={currentProduct?.document_url ? '_blank' : undefined}
+                      rel={currentProduct?.document_url ? 'noopener noreferrer' : undefined}
+                      className={`product-hero-download${currentProduct?.document_url ? '' : ' product-hero-download--disabled'}`}
+                      aria-disabled={!currentProduct?.document_url}
+                      onClick={(e) => {
+                        if (!currentProduct?.document_url) e.preventDefault()
+                      }}
+                    >
+                      <img src="/icons/doc.svg" alt="" width={18} height={18} />
+                      <span>PDF</span>
+                    </a>
+
+                    {(() => {
+                      const hasGlb = Boolean(currentProduct?.model_url)
+                      const hasMax = Boolean(currentProduct?.model_max_url)
+                      const hasAnyModel = hasGlb || hasMax
+                      return (
+                        <div
+                          ref={modelFormatMenuMobileRef}
+                          className={`product-model-download product-hero-download-wrap${hasAnyModel ? '' : ' product-model-download--disabled'}${isModelFormatMenuOpen ? ' is-open' : ''}`}
+                        >
+                          <button
+                            type="button"
+                            className="product-hero-download product-model-download-trigger"
+                            disabled={!hasAnyModel}
+                            aria-expanded={isModelFormatMenuOpen}
+                            aria-haspopup="menu"
+                            onClick={() => hasAnyModel && setIsModelFormatMenuOpen((open) => !open)}
+                          >
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                              <path d="M12 3L20 7.5V16.5L12 21L4 16.5V7.5L12 3Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"/>
+                              <path d="M12 12L20 7.5M12 12V21M12 12L4 7.5" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"/>
+                            </svg>
+                            <span>3D</span>
+                          </button>
+                          {isModelFormatMenuOpen && hasAnyModel && (
+                            <div className="product-model-download-menu product-hero-download-menu" role="menu">
+                              {hasGlb && (
+                                <a
+                                  href={currentProduct.model_url}
+                                  download
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="product-model-download-option"
+                                  role="menuitem"
+                                  onClick={() => setIsModelFormatMenuOpen(false)}
+                                >
+                                  GLB
+                                </a>
+                              )}
+                              {hasMax && (
+                                <a
+                                  href={currentProduct.model_max_url}
+                                  download
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="product-model-download-option"
+                                  role="menuitem"
+                                  onClick={() => setIsModelFormatMenuOpen(false)}
+                                >
+                                  MAX
+                                </a>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      )
+                    })()}
+                    <HandDrawnCircle pathRef={downloadsCircleMobileRef} />
+                  </div>
             </div>
 
             {/* Product Content Bottom - Absolute Overlay */}
             <div 
               ref={productContentBottomRef} 
-              className="product-content-bottom absolute p-2.5 inline-flex justify-center items-center gap-2.5 overflow-hidden"
+              className="product-content-bottom absolute p-2.5 inline-flex justify-center items-center gap-2.5"
             >
+                     <div className="product-content-downloads">
+                       <a
+                         href={currentProduct?.document_url || '#'}
+                         target={currentProduct?.document_url ? '_blank' : undefined}
+                         rel={currentProduct?.document_url ? 'noopener noreferrer' : undefined}
+                         className={`product-hero-download${currentProduct?.document_url ? '' : ' product-hero-download--disabled'}`}
+                         aria-disabled={!currentProduct?.document_url}
+                         onClick={(e) => {
+                           if (!currentProduct?.document_url) e.preventDefault()
+                         }}
+                       >
+                         <img src="/icons/doc.svg" alt="" width={18} height={18} />
+                         <span>PDF</span>
+                       </a>
+
+                       {(() => {
+                         const hasGlb = Boolean(currentProduct?.model_url)
+                         const hasMax = Boolean(currentProduct?.model_max_url)
+                         const hasAnyModel = hasGlb || hasMax
+                         return (
+                           <div
+                             ref={modelFormatMenuRef}
+                             className={`product-model-download product-hero-download-wrap${hasAnyModel ? '' : ' product-model-download--disabled'}${isModelFormatMenuOpen ? ' is-open' : ''}`}
+                           >
+                             <button
+                               type="button"
+                               className="product-hero-download product-model-download-trigger"
+                               disabled={!hasAnyModel}
+                               aria-expanded={isModelFormatMenuOpen}
+                               aria-haspopup="menu"
+                               onClick={() => hasAnyModel && setIsModelFormatMenuOpen((open) => !open)}
+                             >
+                               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                 <path d="M12 3L20 7.5V16.5L12 21L4 16.5V7.5L12 3Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"/>
+                                 <path d="M12 12L20 7.5M12 12V21M12 12L4 7.5" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"/>
+                               </svg>
+                               <span>3D</span>
+                             </button>
+                             {isModelFormatMenuOpen && hasAnyModel && (
+                               <div className="product-model-download-menu product-hero-download-menu" role="menu">
+                                 {hasGlb && (
+                                   <a
+                                     href={currentProduct.model_url}
+                                     download
+                                     target="_blank"
+                                     rel="noopener noreferrer"
+                                     className="product-model-download-option"
+                                     role="menuitem"
+                                     onClick={() => setIsModelFormatMenuOpen(false)}
+                                   >
+                                     GLB
+                                   </a>
+                                 )}
+                                 {hasMax && (
+                                   <a
+                                     href={currentProduct.model_max_url}
+                                     download
+                                     target="_blank"
+                                     rel="noopener noreferrer"
+                                     className="product-model-download-option"
+                                     role="menuitem"
+                                     onClick={() => setIsModelFormatMenuOpen(false)}
+                                   >
+                                     MAX
+                                   </a>
+                                 )}
+                               </div>
+                             )}
+                           </div>
+                         )
+                       })()}
+                       <HandDrawnCircle pathRef={downloadsCircleRef} />
+                     </div>
                      <div className="inline-flex justify-start items-center gap-4">
                        {/* 3D Rotate Icon */}
                        <button
@@ -1119,89 +1311,7 @@ const Product = () => {
                   </div>
                 )}
 
-                {/* Ссылки: PDF и 3D модель */}
-                <div className="product-details-links">
-                  <a
-                    href={currentProduct?.document_url || '#'}
-                    target={currentProduct?.document_url ? '_blank' : undefined}
-                    rel={currentProduct?.document_url ? 'noopener noreferrer' : undefined}
-                    className={`product-details-link${currentProduct?.document_url ? '' : ' product-details-link--disabled'}`}
-                  >
-                    <span className="product-details-link-bracket">[ </span>
-                    <span>Презентация кресла PDF</span>
-                    <span className="product-details-link-bracket"> ]</span>
-                  </a>
-
-                  {(() => {
-                    const hasGlb = Boolean(currentProduct?.model_url)
-                    const hasMax = Boolean(currentProduct?.model_max_url)
-                    const hasAnyModel = hasGlb || hasMax
-
-                    return (
-                      <div
-                        ref={modelFormatMenuRef}
-                        className={`product-model-download${hasAnyModel ? '' : ' product-model-download--disabled'}${isModelFormatMenuOpen ? ' is-open' : ''}`}
-                      >
-                        <button
-                          type="button"
-                          className="product-details-link product-model-download-trigger"
-                          disabled={!hasAnyModel}
-                          aria-expanded={isModelFormatMenuOpen}
-                          aria-haspopup="menu"
-                          onClick={() => hasAnyModel && setIsModelFormatMenuOpen((open) => !open)}
-                        >
-                          <span className="product-details-link-bracket">[ </span>
-                          <span>Загрузить 3D модель</span>
-                          <svg
-                            className="product-model-download-chevron"
-                            width="12"
-                            height="12"
-                            viewBox="0 0 12 12"
-                            fill="none"
-                            xmlns="http://www.w3.org/2000/svg"
-                            aria-hidden="true"
-                          >
-                            <path d="M2.5 4.5L6 8L9.5 4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                          </svg>
-                          <span className="product-details-link-bracket"> ]</span>
-                        </button>
-
-                        {isModelFormatMenuOpen && hasAnyModel && (
-                          <div className="product-model-download-menu" role="menu">
-                            {hasGlb && (
-                              <a
-                                href={currentProduct.model_url}
-                                download
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="product-model-download-option"
-                                role="menuitem"
-                                onClick={() => setIsModelFormatMenuOpen(false)}
-                              >
-                                GLB
-                              </a>
-                            )}
-                            {hasMax && (
-                              <a
-                                href={currentProduct.model_max_url}
-                                download
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="product-model-download-option"
-                                role="menuitem"
-                                onClick={() => setIsModelFormatMenuOpen(false)}
-                              >
-                                MAX
-                              </a>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    )
-                  })()}
-                </div>
-
-                {/* Статьи и материалы — ниже PDF и 3D */}
+                {/* Статьи и материалы */}
                 {relatedArticles.length > 0 && (
                   <div className="project-modal-info-item product-details-articles">
                     <p className="project-modal-info-label">Статьи и материалы</p>

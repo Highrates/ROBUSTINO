@@ -6,20 +6,21 @@ import { getNavbarHeight } from '@utils/layout'
 const Navbar = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [isClosing, setIsClosing] = useState(false)
+  const [isScrolled, setIsScrolled] = useState(false)
   const closeTimerRef = useRef(null)
   const location = useLocation()
   const navigate = useNavigate()
 
   // Ссылки для header (видимые всегда)
   const headerMenuItems = [
-    { label: 'КРЕСЛА', path: '/products' },
+    { label: 'КАТАЛОГ', path: '/products' },
     { label: 'О НАС', path: '/about' },
     { label: 'КОНТАКТЫ', path: '/#contacts' },
   ]
 
   // Полный список ссылок для полноэкранного меню
   const fullscreenMenuItems = [
-    { label: 'Все кресла', path: '/products' },
+    { label: 'Каталог', path: '/products' },
     { label: 'Варианты отделки кресел', path: '/upholstery' },
     { label: 'О нас', path: '/about' },
     { label: 'Реализованные объекты', path: '/projects' },
@@ -84,12 +85,21 @@ const Navbar = () => {
     }
   }, [])
 
+  useEffect(() => {
+    const onScroll = () => {
+      setIsScrolled(window.scrollY > 8)
+    }
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [location.pathname])
+
   // Navbar контент
   const navbarContent = (
-    <nav className={`navbar ${isMenuOpen ? 'menu-open' : ''} ${isClosing ? 'menu-closing' : ''}`}>
+    <nav className={`navbar ${isMenuOpen ? 'menu-open' : ''} ${isClosing ? 'menu-closing' : ''} ${isScrolled ? 'navbar-scrolled' : ''}`}>
       <div className="padding-global">
         <div className="container-large">
-          <div className="nav-content self-stretch pt-2 pb-2 md:pt-10 md:pb-0 inline-flex justify-between items-center w-full">
+          <div className="nav-content self-stretch pt-2 pb-2 md:pt-6 md:pb-0 inline-flex justify-between items-center w-full">
             {/* Logo Wrap */}
             <Link 
               to="/" 

@@ -1,7 +1,6 @@
 import { Router } from 'express'
 import {
   guestBodyTooShort,
-  guestVisitorLabelTooShort,
   isLikelyGuestChatSpam,
 } from '../../../shared/siteChatLimits.js'
 import { query } from '../db.js'
@@ -98,12 +97,6 @@ router.post('/messages', async (req, res) => {
     const body = String(req.body?.body || '')
     const rawLabel = req.body?.visitorLabel ?? req.body?.visitorName
     const label = sanitizeVisitorLabel(rawLabel)
-
-    if (!conversation.visitor_label) {
-      if (guestVisitorLabelTooShort(label)) {
-        throw badRequest('Укажите, как к вам обращаться (имя или компания)')
-      }
-    }
 
     if (guestBodyTooShort(body, attachments.length)) {
       throw badRequest('Напишите сообщение чуть подробнее')

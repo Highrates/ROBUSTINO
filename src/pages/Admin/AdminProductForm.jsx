@@ -656,6 +656,7 @@ const AdminProductForm = () => {
               <option value="">Выберите...</option>
               <option value="В наличии">В наличии</option>
               <option value="Под заказ">Под заказ</option>
+              <option value="Производство">Производство</option>
               <option value="Нет в наличии">Нет в наличии</option>
             </select>
             <p className="mt-1 text-xs text-gray-500">

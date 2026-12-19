@@ -11,7 +11,6 @@ import {
   SITE_CHAT_STAFF_AVATAR_URL,
   formatUploadMaxLabel,
   guestBodyTooShort,
-  guestVisitorLabelTooShort,
   isLikelyGuestChatSpam,
 } from '@shared/siteChatLimits.js'
 
@@ -213,11 +212,6 @@ export function useSiteChat({ enabled, variant, conversationId = null, visitorLa
       if (!body && !ready.length) return
 
       if (!isAdmin) {
-        const label = String(visitorLabelRef.current || '').trim()
-        if (guestVisitorLabelTooShort(label)) {
-          setError('Укажите, как к вам обращаться (имя или компания)')
-          return
-        }
         if (guestBodyTooShort(body, ready.length)) {
           setError(`Напишите сообщение чуть подробнее (минимум ${SITE_CHAT_GUEST_BODY_MIN_CHARS} символа)`)
           return

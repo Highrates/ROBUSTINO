@@ -11,7 +11,7 @@ function ymlDate(d = new Date()) {
 
 /**
  * Availability from admin select values (exact), not loose regex.
- * Options: "В наличии" | "Под заказ" | "Нет в наличии" | empty
+ * Options: "В наличии" | "Под заказ" | "Производство" | "Нет в наличии" | empty
  */
 export function resolveFeedAvailable(inStock) {
   const s = String(inStock || '').trim().toLowerCase()

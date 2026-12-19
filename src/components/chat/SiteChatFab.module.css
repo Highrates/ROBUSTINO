@@ -11,20 +11,52 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #363636;
-  box-shadow: 0 4px 14px rgba(54, 54, 54, 0.28);
-  transition: opacity 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+  background: #1d1c1b;
+  box-shadow: 0 8px 22px rgba(29, 28, 27, 0.38);
+  transition: opacity 0.2s ease, box-shadow 0.2s ease;
+}
+
+.fab::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  border: 2px solid rgba(29, 28, 27, 0.5);
+  pointer-events: none;
+  animation: fabPulse 2.2s ease-out infinite;
 }
 
 .fab:hover {
-  opacity: 0.92;
+  opacity: 1;
   transform: none;
-  box-shadow: 0 6px 18px rgba(54, 54, 54, 0.32);
+  box-shadow: 0 10px 26px rgba(29, 28, 27, 0.46);
 }
 
 .fab:focus-visible {
-  outline: 1px solid #363636;
-  outline-offset: 3px;
+  outline: 2px solid #1d1c1b;
+  outline-offset: 4px;
+}
+
+@keyframes fabPulse {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.65;
+  }
+  70% {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fab::before {
+    animation: none;
+    opacity: 0;
+  }
 }
 
 .fabIcon {
@@ -61,51 +93,4 @@
     right: max(16px, env(safe-area-inset-right));
     bottom: max(16px, env(safe-area-inset-bottom));
   }
-}
-
-.nameField {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  width: 100%;
-  box-sizing: border-box;
-  padding: 0 2px 8px;
-}
-
-.nameLabel {
-  font-family: 'Commissioner', sans-serif;
-  font-size: 14px;
-  font-weight: 450;
-  color: #a9a9a9;
-  text-transform: uppercase;
-}
-
-.nameInput {
-  width: 100%;
-  box-sizing: border-box;
-  border: 1px solid rgba(54, 54, 54, 0.14);
-  border-radius: 4px;
-  padding: 8px 10px;
-  font-size: 14px;
-  font-family: inherit;
-  color: #1d1c1b;
-  background: #ffffff;
-  caret-color: #1d1c1b;
-}
-
-.nameInput::placeholder {
-  color: #a9a9a9;
-}
-
-.nameInput:focus {
-  outline: 1px solid #363636;
-  outline-offset: 1px;
-}
-
-.nameHint {
-  font-family: 'Commissioner', sans-serif;
-  font-size: 12px;
-  font-weight: 400;
-  color: #b42318;
-  text-transform: none;
 }

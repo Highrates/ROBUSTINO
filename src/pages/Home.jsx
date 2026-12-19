@@ -34,6 +34,7 @@ const Home = () => {
   const productsScrollContainerRef = useRef(null)
   const productsScrollArrowRef = useRef(null)
   const productsLinkBlockRef = useRef(null)
+  const productsSeeAllCircleRef = useRef(null)
   const productCardsAnimationRef = useRef(null)
   const projectsSectionRef = useRef(null)
   const projectsTopRef = useRef(null)
@@ -239,6 +240,30 @@ const Home = () => {
         return
       }
 
+      const draw = arrow.querySelector('.products-scroll-arrow-draw')
+      let bounceTween = null
+      let lastBounceAt = 0
+
+      const bounceArrow = () => {
+        if (!draw || getComputedStyle(arrow).opacity === '0') return
+        const now = Date.now()
+        if (now - lastBounceAt < 320) return
+        lastBounceAt = now
+        bounceTween?.kill()
+        bounceTween = gsap.fromTo(
+          draw,
+          { y: 0 },
+          {
+            y: -10,
+            duration: 0.16,
+            yoyo: true,
+            repeat: 1,
+            ease: 'power1.out',
+            overwrite: true
+          }
+        )
+      }
+
       const updateArrowPosition = () => {
         const containerRect = container.getBoundingClientRect()
         const wrapper = container.querySelector('.products-scroll-wrapper')
@@ -246,7 +271,7 @@ const Home = () => {
         const cardWidth = cards[0]?.offsetWidth ?? 300
         const gap = wrapper ? parseFloat(getComputedStyle(wrapper).gap) || 80 : 80
         const arrowLeft = cardWidth * 3 + gap * 3 + cardWidth / 2
-        const leftPosition = containerRect.left + arrowLeft
+        const leftPosition = containerRect.left + arrowLeft - 100
         const topPosition = containerRect.top + containerRect.height / 2
         
         arrow.style.left = `${leftPosition}px`
@@ -255,19 +280,25 @@ const Home = () => {
         arrow.style.visibility = 'visible'
       }
 
+      const handleArrowScroll = () => {
+        updateArrowPosition()
+        bounceArrow()
+      }
+
       // Устанавливаем начальную позицию
       updateArrowPosition()
       
       // Обновляем позицию при скролле контейнера
-      container.addEventListener('scroll', updateArrowPosition)
+      container.addEventListener('scroll', handleArrowScroll)
       // Обновляем позицию при скролле страницы
-      window.addEventListener('scroll', updateArrowPosition, true)
+      window.addEventListener('scroll', handleArrowScroll, true)
       // Обновляем позицию при изменении размера окна
       window.addEventListener('resize', updateArrowPosition)
 
       cleanup = () => {
-        container.removeEventListener('scroll', updateArrowPosition)
-        window.removeEventListener('scroll', updateArrowPosition, true)
+        bounceTween?.kill()
+        container.removeEventListener('scroll', handleArrowScroll)
+        window.removeEventListener('scroll', handleArrowScroll, true)
         window.removeEventListener('resize', updateArrowPosition)
       }
     }, 200) // Задержка для обновления DOM
@@ -719,6 +750,37 @@ const Home = () => {
     }
   }, [])
 
+  // Обводка «Смотреть все» — рисуется как от руки
+  useEffect(() => {
+    const path = productsSeeAllCircleRef.current
+    const section = productsSectionRef.current
+    if (!path || !section) return
+
+    const length = path.getTotalLength()
+    if (prefersReducedMotion()) {
+      gsap.set(path, { strokeDasharray: length, strokeDashoffset: 0 })
+      return
+    }
+
+    gsap.set(path, { strokeDasharray: length, strokeDashoffset: length })
+    const draw = gsap.to(path, {
+      strokeDashoffset: 0,
+      duration: 1.2,
+      delay: 0.95,
+      ease: 'power1.inOut',
+      scrollTrigger: {
+        trigger: section,
+        start: 'top 80%',
+        toggleActions: 'play none none none'
+      }
+    })
+
+    return () => {
+      draw.scrollTrigger?.kill()
+      draw.kill()
+    }
+  }, [])
+
   // Анимация для второй и третьей колонок projects - после загрузки проектов
   useEffect(() => {
     if (projects.length > 0 && projectsSectionRef.current) {
@@ -1112,9 +1174,20 @@ const Home = () => {
                       Российское производство кресел для аудиторий с 2007 г. Специализируемся в области оснащения креслами общественных залов. Театральные, Актовые , Конференц и Концертные залы - наша профессия. Производимой продукцией оснащаются современные школы, университеты, больницы, крупные предприятия и их социальная среда, аэропорты и стадионы.
                     </p>
                   </div>
-                  <Link ref={productsLinkBlockRef} to="/products" className="link-block flex items-center gap-3">
+                  <Link ref={productsLinkBlockRef} to="/products" className="link-block products-see-all flex items-center gap-3">
                     <span className="second-title">Смотреть все</span>
                     <img src="/send.svg" alt="" className="send-icon" />
+                    <svg
+                      className="products-see-all-circle"
+                      viewBox="0 0 200 48"
+                      preserveAspectRatio="none"
+                      aria-hidden="true"
+                    >
+                      <path
+                        ref={productsSeeAllCircleRef}
+                        d="M24 11.5 C46 6.2, 74 8.4, 104 7.1 C136 5.7, 162 5.4, 178 11.8 C190.5 17.2, 194.2 25.4, 190.6 33.6 C186.4 42.2, 166 45.2, 136 43.8 C104 42.2, 68 46.1, 34 43.1 C15.2 41.4, 6.4 33.2, 8.1 23.4 C9.7 14.2, 17.4 8.6, 32 8.4 C39.5 8.2, 46.8 8.8, 53.5 10.1"
+                      />
+                    </svg>
                   </Link>
                 </div>
               </div>
@@ -1154,11 +1227,12 @@ const Home = () => {
               ))}
             </div>
             {/* Иконка прокрутки - вне wrapper для фиксации */}
-            <img 
+            <svg
               ref={productsScrollArrowRef}
-              src="/next.svg" 
-              alt="Прокрутить слайдер"
               className="products-scroll-arrow"
+              viewBox="0 0 76 76"
+              role="img"
+              aria-label="Прокрутить слайдер"
               style={{ opacity: 0 }}
               onClick={(e) => {
                 e.preventDefault()
@@ -1174,7 +1248,26 @@ const Home = () => {
                   })
                 }
               }}
-            />
+            >
+              <g className="products-scroll-arrow-draw">
+                <path
+                  className="products-scroll-arrow-ring"
+                  d="M37.2 6.4 C51.8 5.1, 66.4 14.6, 68.6 29.8 C70.8 45.2, 60.4 66.1, 39.4 68.8 C20.6 71.2, 7.4 57.6, 6.6 39.4 C5.8 22.1, 17.2 7.8, 34.8 6.6 C39.6 6.3, 44.1 7.1, 47.8 8.6"
+                />
+                <path
+                  className="products-scroll-arrow-mark"
+                  d="M23.6 38.6 C29.8 37.4, 36.8 39.4, 43.9 38.1 C47.4 37.5, 50.2 38.8, 52.6 38.2"
+                />
+                <path
+                  className="products-scroll-arrow-mark"
+                  d="M41.8 28.4 C44.6 31.6, 48.4 35.2, 52.8 38.3"
+                />
+                <path
+                  className="products-scroll-arrow-mark"
+                  d="M42.4 48.2 C45.2 44.8, 48.8 41.3, 52.7 38.1"
+                />
+              </g>
+            </svg>
           </div>
         </div>
       </section>

@@ -182,7 +182,7 @@ const Products = () => {
           <div className="container-large">
             <div className="all-products-content">
               <div ref={allProductsTitleWrapperRef} className="all-products-title-wrapper">
-                <h1 className="hero-text">ВСЕ КРЕСЛА</h1>
+                <h1 className="hero-text">КАТАЛОГ</h1>
                 <span className="all-products-count">{publishedProducts.length}</span>
               </div>
               
