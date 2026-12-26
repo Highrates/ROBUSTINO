@@ -5,6 +5,7 @@ import Footer from '@components/common/Footer'
 import useProductsStore from '@store/productsStore'
 import Loader from '@components/common/Loader'
 import SeoHead from '@components/common/SeoHead'
+import ListingIntro from '@components/common/ListingIntro'
 import { STATIC_PAGES } from '@/utils/seo'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
@@ -185,6 +186,7 @@ const Products = () => {
                 <h1 className="hero-text">КАТАЛОГ</h1>
                 <span className="all-products-count">{publishedProducts.length}</span>
               </div>
+              <ListingIntro path="/products" />
               
               {loading && (
                 <div className="flex justify-center items-center py-20">

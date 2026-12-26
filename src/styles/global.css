@@ -4021,3 +4021,75 @@ h1, h2, h3, h4, h5, h6 {
   max-width: 680px;
 }
 
+
+.listing-intro {
+  width: 100%;
+  max-width: 640px;
+  margin: -100px 0 0;
+  font-family: 'Commissioner', sans-serif;
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.5;
+  text-align: center;
+  color: #363636;
+}
+
+@media (max-width: 767px) {
+  .listing-intro {
+    margin-top: -28px;
+    font-size: 16px;
+  }
+}
+
+.footer-brand a,
+.footer-contact {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.footer-contact {
+  text-transform: none;
+}
+
+.product-page-purpose {
+  display: block;
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 1.3;
+  letter-spacing: 0;
+}
+
+@media (max-width: 767px) {
+  .footer-wrap {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px 20px;
+  }
+
+  .footer-brand {
+    flex-shrink: 1;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .product-page-purpose {
+    font-size: 12px;
+  }
+}
+
+.footer-company {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  padding-right: 88px;
+}
+
+@media (max-width: 767px) {
+  .footer-company {
+    justify-content: center;
+    padding-right: 0;
+    padding-bottom: 56px;
+  }
+}

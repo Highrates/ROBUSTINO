@@ -1,20 +1,82 @@
+import { normalizeProductContent } from '../../../shared/productContent.js'
 import { query } from '../db.js'
+import { entityPath } from '../../../shared/productDescription.js'
 
-/** Indexable catalog URLs only (exclude config-only children). */
+/** All published models are indexable; catalog visibility only controls the UI. */
 export async function listPublishedProductSlugs() {
   const { rows } = await query(
-    `SELECT slug, updated_at FROM products
+    `SELECT id, name, type, slug, parent_product_id, show_only_on_main_model,
+            COALESCE(updated_at, created_at) AS updated_at
+     FROM products
      WHERE status = 'published'
-       AND COALESCE(show_only_on_main_model, false) = false
+       AND slug IS NOT NULL AND slug <> ''
      ORDER BY display_order ASC NULLS LAST, created_at DESC`
   )
-  return rows
+  return rows.map(normalizeProductContent)
+}
+
+export async function listSeoProjects() {
+  const { rows } = await query(
+    `SELECT pr.id, pr.name,
+            COALESCE(
+              json_agg(
+                json_build_object('id', p.id, 'name', p.name, 'slug', p.slug)
+                ORDER BY p.display_order ASC NULLS LAST, p.created_at DESC
+              ) FILTER (WHERE p.id IS NOT NULL),
+              '[]'::json
+            ) AS products
+     FROM projects pr
+     LEFT JOIN products p
+       ON p.status = 'published'
+      AND p.slug IS NOT NULL AND p.slug <> ''
+      AND (
+        p.id = pr.product_id
+        OR EXISTS (
+          SELECT 1 FROM product_projects pp
+          WHERE pp.project_id = pr.id AND pp.product_id = p.id
+        )
+      )
+     GROUP BY pr.id
+     ORDER BY pr.display_order ASC NULLS LAST, pr.created_at DESC`
+  )
+  return rows.map((row) => ({ ...row, products: (row.products || []).map(normalizeProductContent) }))
+}
+
+/** Private shared links and admin previews; never include their content in SEO HTML. */
+export async function getRestrictedDocument(kind, key, { admin = false, token = null } = {}) {
+  if (kind === 'product') {
+    const { rows } = await query(
+      `SELECT id, slug, status, private_token
+       FROM products
+       WHERE slug = $1 OR private_token = $1 OR id::text = $1
+       ORDER BY (slug = $1) DESC
+       LIMIT 1`,
+      [key]
+    )
+    const row = rows[0]
+    if (!row) return null
+    if (row.status === 'published') return { redirect: row.slug !== key ? row.slug : null }
+    if (
+      row.status === 'link_only' &&
+      row.private_token &&
+      (key === row.private_token || token === row.private_token)
+    ) {
+      return { private: true }
+    }
+    if (admin) return { private: true }
+    return null
+  }
+  if (kind === 'article' && admin) {
+    const { rows } = await query('SELECT id FROM articles WHERE slug = $1 LIMIT 1', [key])
+    if (rows[0]) return { private: true }
+  }
+  return null
 }
 
 export async function listPublishedArticleSlugs() {
   const { rows } = await query(
-    `SELECT slug, updated_at, published_at FROM articles
-     WHERE status = 'published'
+    `SELECT slug, title, COALESCE(updated_at, published_at, created_at) AS updated_at, published_at FROM articles
+     WHERE status = 'published' AND slug IS NOT NULL AND slug <> ''
      ORDER BY display_order ASC NULLS LAST, created_at DESC`
   )
   return rows
@@ -33,7 +95,7 @@ export async function listActiveFaqs() {
 
 export async function listActiveInternalFaqPages() {
   const { rows } = await query(
-    `SELECT id, slug, updated_at FROM faq_links
+    `SELECT id, name, slug, updated_at FROM faq_links
      WHERE is_active = true AND is_internal_page = true AND slug IS NOT NULL
      ORDER BY display_order ASC NULLS LAST`
   )
@@ -54,7 +116,7 @@ export async function getPublishedProductBySlug(slug) {
   )
   const row = rows[0]
   if (!row || row.status !== 'published') return null
-  return row
+  return normalizeProductContent(row)
 }
 
 export async function getPublishedArticleBySlug(slug) {
@@ -64,7 +126,7 @@ export async function getPublishedArticleBySlug(slug) {
   )
   const row = rows[0]
   if (!row || row.status !== 'published') return null
-  return row
+  return normalizeProductContent(row)
 }
 
 /** Resolve by slug or legacy UUID id. */
@@ -93,7 +155,7 @@ export async function listPublishedProductsForFeed() {
      WHERE status = 'published'
      ORDER BY display_order ASC NULLS LAST, created_at DESC`
   )
-  return rows
+  return rows.map(normalizeProductContent)
 }
 
 export async function listAllSeoPaths() {
@@ -112,8 +174,8 @@ export async function listAllSeoPaths() {
   ])
   return [
     ...staticPaths,
-    ...products.map((p) => `/product/${p.slug}`),
-    ...articles.map((a) => `/article/${a.slug}`),
-    ...pages.map((p) => `/page/${p.slug || p.id}`),
+    ...products.map((p) => entityPath('product', p)),
+    ...articles.map((a) => entityPath('article', a)),
+    ...pages.map((p) => entityPath('page', p)),
   ]
 }

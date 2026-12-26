@@ -5,6 +5,7 @@ import Footer from '@components/common/Footer'
 import useArticlesStore from '@store/articlesStore'
 import Loader from '@components/common/Loader'
 import SeoHead from '@components/common/SeoHead'
+import NotFound from '@pages/NotFound'
 import { articleSeo } from '@/utils/seo'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
@@ -138,6 +139,10 @@ const Article = () => {
     )
   }
 
+  if (error === 'Статья не найдена' || error === 'Статья не опубликована') {
+    return <NotFound />
+  }
+
   if (error) {
     return (
       <div className="article-page relative bg-main-bg">
@@ -152,16 +157,7 @@ const Article = () => {
   }
 
   if (!currentArticle) {
-    return (
-      <div className="article-page relative bg-main-bg">
-        <SeoHead title="Статья не найдена — ROBUSTINO" path="/articles" noindex />
-        <Navbar />
-        <div className="text-center py-20">
-          <p className="text-second-text text-lg">Статья не найдена</p>
-        </div>
-        <Footer />
-      </div>
-    )
+    return <NotFound />
   }
 
   // Форматируем дату (используем article_date из админки, иначе published_at или created_at)

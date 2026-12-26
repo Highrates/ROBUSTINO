@@ -1,3 +1,6 @@
+import { getProductTitle } from '../../../shared/productContent.js'
+import { firstProductImage } from '../../../shared/ogPreview.js'
+import { normalizeProductContent, getProductHeading } from '../../../shared/productContent.js'
 import {
   SITE_PUBLIC_URL,
   DEFAULT_TITLE,
@@ -15,60 +18,59 @@ import {
   productBreadcrumbCrumbs,
 } from '../../../shared/breadcrumbs.js'
 import { listActiveFaqs } from './queries.js'
+import { LISTING_CONTENT } from '../../../shared/listingContent.js'
+import { entityPath, getProductDescription } from '../../../shared/productDescription.js'
 
-/**
- * Config-only children (show_only_on_main_model): noindex + canonical → parent.
- * Keeps the URL usable for UX/shares, avoids near-duplicate indexation.
- */
+/** Every published model has its own indexable URL, including configurations. */
 function productMeta(product) {
-  const configOnly = !!product.show_only_on_main_model
+  product = normalizeProductContent(product)
   const title = formatPageTitle(
-    product.seo_title?.trim() || `${product.name} — кресло ROBUSTINO`
+    getProductTitle(product)
   )
+  const productDescription = getProductDescription(product)
   const description =
     product.seo_description?.trim() ||
     product.card_excerpt?.trim() ||
-    truncateMeta(product.description) ||
+    truncateMeta(productDescription) ||
     DEFAULT_DESCRIPTION
-  const image =
-    Array.isArray(product.images) && product.images[0] ? product.images[0] : null
-  const path = `/product/${product.slug}`
-  const canonicalPath =
-    configOnly && product.parent_slug
-      ? `/product/${product.parent_slug}`
-      : path
+  const image = firstProductImage(product)
+  const path = entityPath('product', product)
+  const canonicalPath = path
 
   const crumbs = productBreadcrumbCrumbs(product.name, path)
   const breadcrumbLd = buildBreadcrumbListEntity(crumbs, absoluteUrl)
 
   const meta = {
     title,
-    description: configOnly ? truncateMeta(description, 140) : description,
+    description,
     path,
     canonical: absoluteUrl(canonicalPath),
     image: resolveOgImage(image),
+    imageAlt: product.name,
     type: 'product',
-    h1: product.name,
-    bodyText: truncateMeta(
-      product.description || product.full_description,
-      configOnly ? 280 : 800
-    ),
-    noindex: configOnly,
+    h1: getProductHeading(product),
+    bodyText: truncateMeta(productDescription, 800),
+    noindex: false,
     breadcrumbs: crumbs,
   }
 
-  const graph = []
-  if (!configOnly) {
-    graph.push({
+  const graph = [
+    {
       '@type': 'Product',
       name: product.name,
-      description: truncateMeta(product.description || description, 500),
+      description: truncateMeta(productDescription || description, 500),
       image: image ? [absoluteUrl(image)] : [absoluteUrl(DEFAULT_OG_IMAGE)],
       brand: { '@type': 'Brand', name: 'ROBUSTINO' },
+      manufacturer: {
+        '@type': 'Organization',
+        name: 'РАТКО',
+        legalName: 'ООО «РАТКО М»',
+        url: 'https://ratco.ru/',
+      },
       sku: product.slug,
       url: absoluteUrl(path),
-    })
-  }
+    },
+  ]
   if (breadcrumbLd) graph.push(breadcrumbLd)
 
   if (graph.length) {
@@ -89,13 +91,14 @@ function articleMeta(article) {
     article.seo_description?.trim() ||
     truncateMeta(article.excerpt || article.subtitle || article.content) ||
     DEFAULT_DESCRIPTION
-  const path = `/article/${article.slug}`
+  const path = entityPath('article', article)
   return {
     title,
     description,
     path,
     canonical: absoluteUrl(path),
     image: resolveOgImage(article.cover_image),
+    imageAlt: article.title,
     type: 'article',
     h1: article.title,
     bodyText: truncateMeta(article.excerpt || article.content, 800),
@@ -121,7 +124,7 @@ function articleMeta(article) {
 }
 
 function faqMeta(link) {
-  const path = `/page/${link.slug || link.id}`
+  const path = entityPath('page', link)
   const description =
     truncateMeta(link.rich_text || link.page_content) || DEFAULT_DESCRIPTION
   return {
@@ -152,6 +155,13 @@ function homeBaseGraph() {
       '@type': 'Organization',
       name: 'ROBUSTINO',
       url: SITE_PUBLIC_URL,
+      email: 'info@ratco.ru',
+      parentOrganization: {
+        '@type': 'Organization',
+        name: 'РАТКО',
+        legalName: 'ООО «РАТКО М»',
+        url: 'https://ratco.ru/',
+      },
       logo: {
         '@type': 'ImageObject',
         url: absoluteUrl(ORGANIZATION_LOGO),
@@ -218,9 +228,8 @@ const STATIC = {
     description:
       'Каталог кресел ROBUSTINO для актовых, зрительных и конференц-залов. Модели, характеристики и проекты.',
     path: '/products',
-    h1: 'Каталог кресел',
-    bodyText:
-      'Каталог кресел ROBUSTINO для актовых, зрительных и конференц-залов.',
+    h1: LISTING_CONTENT['/products'].h1,
+    bodyText: LISTING_CONTENT['/products'].intro,
   }),
   '/about': staticPage({
     title: 'О компании — ROBUSTINO',
@@ -229,23 +238,22 @@ const STATIC = {
     path: '/about',
     h1: 'О компании',
     bodyText:
-      'ROBUSTINO — производитель надёжных кресел для актовых и зрительных залов.',
+      'ROBUSTINO — бренд кресел фабрики РАТКО (ООО «РАТКО М», Обнинск) для актовых и зрительных залов.',
   }),
   '/articles': staticPage({
     title: 'Статьи — ROBUSTINO',
     description: 'Статьи и материалы ROBUSTINO о креслах для залов, проектах и обивке.',
     path: '/articles',
-    h1: 'Статьи',
-    bodyText: 'Статьи и материалы ROBUSTINO о креслах для залов, проектах и обивке.',
+    h1: LISTING_CONTENT['/articles'].h1,
+    bodyText: LISTING_CONTENT['/articles'].intro,
   }),
   '/projects': staticPage({
     title: 'Реализованные объекты — ROBUSTINO',
     description:
       'Реализованные объекты ROBUSTINO: актовые и зрительные залы, оснащённые нашими креслами.',
     path: '/projects',
-    h1: 'Реализованные объекты',
-    bodyText:
-      'Реализованные объекты ROBUSTINO: актовые и зрительные залы, оснащённые нашими креслами.',
+    h1: LISTING_CONTENT['/projects'].h1,
+    bodyText: LISTING_CONTENT['/projects'].intro,
   }),
   '/upholstery': staticPage({
     title: 'Обивка — ROBUSTINO',

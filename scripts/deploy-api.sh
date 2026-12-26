@@ -44,6 +44,9 @@ test -f "$DST/src/db.js" && echo "  src/db.js OK"
 test -f "$DST/src/chat/telegramNotify.js" && echo "  telegramNotify.js OK"
 test -f "$SHARED_LINK/siteChatLimits.js" && echo "  shared OK ($SHARED_LINK)"
 
+echo "Fill missing descriptions of published products:"
+node scripts/backfill-product-descriptions.mjs
+
 # Never inherit a polluted shell env into PM2: sourcing .env expands bcrypt
 # `$2a$…` in bash and then `pm2 --update-env` freezes the broken value.
 # App loads secrets via dotenv from $DST/.env — clear overrides first.

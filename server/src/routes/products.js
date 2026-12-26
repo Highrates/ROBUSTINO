@@ -1,3 +1,4 @@
+import { normalizeProductContent } from '../../../shared/productContent.js'
 import { Router } from 'express'
 import { query, withClient } from '../db.js'
 import { optionalAuth, requireAuth, isAdmin } from '../auth.js'
@@ -45,7 +46,7 @@ function respondProduct(req, res, row, accessKey) {
   if (!canAccessProduct(req, row, accessKey)) {
     return res.status(404).json({ error: 'Продукт не найден' })
   }
-  res.json(isAdmin(req) ? row : stripPrivateToken(row))
+  res.json(isAdmin(req) ? row : normalizeProductContent(stripPrivateToken(row)))
 }
 
 router.get('/', optionalAuth, async (req, res) => {
@@ -57,7 +58,7 @@ router.get('/', optionalAuth, async (req, res) => {
       : `SELECT ${cols} FROM products WHERE status = 'published'
          ORDER BY display_order ASC NULLS LAST, created_at DESC LIMIT 1000`
     const { rows } = await query(sql)
-    res.json(rows)
+    res.json(admin ? rows : rows.map(normalizeProductContent))
   } catch (e) {
     fail(res, e)
   }

@@ -67,14 +67,86 @@ snippet = """    # robustino-seo-routes
         proxy_set_header Accept $http_accept;
     }
 
+    location ~ "^/(?!(?:api|media|supabase-api|assets|icons|environments|materials|models|textures|seo-cache|\.well-known)(?:/|$))(?!.*\.[A-Za-z0-9]{1,8}/?$).+$" {
+        proxy_pass http://127.0.0.1:4000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header Accept $http_accept;
+    }
+
+    location = /index.html {
+        proxy_pass http://127.0.0.1:4000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header Accept $http_accept;
+    }
+    location ~ ^/seo-cache(?:/|$) {
+        return 404;
+    }
+    location ~ "^/(?!(?:api|media|supabase-api|\.well-known)(?:/|$)).+$" {
+        root /var/www/html;
+        error_page 418 = @robustino_seo_document;
+        if (!-f $request_filename) {
+            return 418;
+        }
+__STATIC__
+    }
+    location @robustino_seo_document {
+        proxy_pass http://127.0.0.1:4000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header Accept $http_accept;
+    }
+
 """
 
-# Remove previous SEO blocks (marker-based, non-greedy until blank line before next location or EOF of block)
-text2 = re.sub(
-    r"[ \t]*# robustino-seo-routes\n(?:[ \t]*location[\s\S]*?\n[ \t]*\}\n*)+",
-    "",
-    text,
-)
+# Remove only the marked block, preserving the following catch-all location.
+lines = text.splitlines(keepends=True)
+kept = []
+i = 0
+while i < len(lines):
+    if lines[i].strip() != "# robustino-seo-routes":
+        kept.append(lines[i])
+        i += 1
+        continue
+    i += 1
+    while i < len(lines):
+        current = lines[i].strip()
+        if not current:
+            i += 1
+            continue
+        if not current.startswith("location ") or re.match(r"location\s+/\s*(\{|$)", current):
+            break
+        depth = 0
+        opened = False
+        while i < len(lines):
+            line = lines[i]
+            i += 1
+            # Quoted nginx regexes may contain quantifiers such as {1,8}.
+            unquoted = re.sub(r'"(?:\\.|[^"\\])*"', '""', line)
+            depth += unquoted.count("{") - unquoted.count("}")
+            opened = opened or "{" in unquoted
+            if opened and depth <= 0:
+                break
+text2 = "".join(kept)
+
+
+# Keep the existing frontend server for files when the site proxies static content to it.
+if re.search(r"proxy_pass\s+http://127\.0\.0\.1:3000\s*;", text2):
+    static_handler = """        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;"""
+else:
+    static_handler = """        try_files $uri @robustino_seo_document;"""
+snippet = snippet.replace("__STATIC__", static_handler)
 
 # Match catch-all SPA root: `location / {` or `location /` then `{` on next line
 # Exclude /api /media /assets /supabase etc.
@@ -113,6 +185,20 @@ if not matches:
     print("FAIL: не нашёл catch-all location /")
     print("Покажите: grep -nE 'location' " + path)
     raise SystemExit(2)
+
+# Canonical redirect servers must redirect every request directly.
+canonical_ranges = [
+    (m.start(), m.end())
+    for m in re.finditer(
+        r"# BEGIN robustino-canonical-domain.*?# END robustino-canonical-domain",
+        text2,
+        flags=re.S,
+    )
+]
+matches = [
+    m for m in matches
+    if not any(start <= m.start() < end for start, end in canonical_ranges)
+]
 
 out = []
 last = 0

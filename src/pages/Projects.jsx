@@ -8,7 +8,9 @@ import useProjectsStore from '@store/projectsStore'
 import { trackObjectView } from '@/utils/yandexMetrika'
 import Loader from '@components/common/Loader'
 import SeoHead from '@components/common/SeoHead'
+import ListingIntro from '@components/common/ListingIntro'
 import { STATIC_PAGES } from '@/utils/seo'
+import { entityPath } from '@shared/productDescription.js'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 
@@ -283,6 +285,7 @@ const Projects = () => {
                 <h1 className="hero-text">РЕАЛИЗОВАННЫЕ ОБЪЕКТЫ</h1>
                 <span className="all-projects-count">{publishedProjects.length}</span>
               </div>
+              <ListingIntro path="/projects" />
               
               {loading && (
                 <div className="flex justify-center items-center py-20">
@@ -346,17 +349,16 @@ const Projects = () => {
                               {project.products ? (
                                 <>
                                   Кресло:{' '}
-                                  <span
-                                    onClick={(e) => {
-                                      e.preventDefault()
-                                      e.stopPropagation()
-                                      const productSlug = project.products?.slug || project.product_id
-                                      window.location.href = `/product/${productSlug}`
-                                    }}
+                                  <Link
+                                    to={entityPath('product', {
+                                      slug: project.products.slug,
+                                      id: project.products.id || project.product_id,
+                                    })}
+                                    onClick={(e) => e.stopPropagation()}
                                     className="project-item-link"
                                   >
                                     {project.products.name}
-                                  </span>
+                                  </Link>
                                 </>
                               ) : (
                                 'Кресло: не указано'
@@ -471,17 +473,16 @@ const Projects = () => {
                           <div className="project-modal-info-item">
                             <p className="project-modal-info-label">Кресло</p>
                             {selectedProject.products ? (
-                              <span
-                                onClick={(e) => {
-                                  e.preventDefault()
-                                  e.stopPropagation()
-                                  const productSlug = selectedProject.products?.slug || selectedProject.product_id
-                                  window.location.href = `/product/${productSlug}`
-                                }}
+                              <Link
+                                to={entityPath('product', {
+                                  slug: selectedProject.products.slug,
+                                  id: selectedProject.products.id || selectedProject.product_id,
+                                })}
+                                onClick={(e) => e.stopPropagation()}
                                 className="project-modal-info-value project-modal-link"
                               >
                                 {selectedProject.products.name}
-                              </span>
+                              </Link>
                             ) : (
                               <p className="project-modal-info-value">не указано</p>
                             )}

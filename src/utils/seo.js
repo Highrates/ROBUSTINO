@@ -1,4 +1,9 @@
+import { getProductTitle } from '@shared/productContent.js'
+import { previewImage, firstProductImage, DEFAULT_PREVIEW_SOURCE } from '@shared/ogPreview.js'
+import { formatSeoTitle, normalizeProductContent } from '@shared/productContent.js'
 import { buildFaqPageEntity } from '@shared/faqJsonLd'
+import { entityPath, getProductDescription } from '@shared/productDescription.js'
+
 import {
   buildBreadcrumbListEntity,
   productBreadcrumbCrumbs,
@@ -15,15 +20,12 @@ export const DEFAULT_TITLE = 'ROBUSTINO — кресла для актовых �
 export const DEFAULT_DESCRIPTION =
   'Производитель кресел ROBUSTINO: кресла для актовых, зрительных и конференц-залов. Каталог моделей, проекты и обивка.'
 
-export const DEFAULT_OG_IMAGE = '/hero-Archi.png'
+export const DEFAULT_OG_IMAGE = previewImage(DEFAULT_PREVIEW_SOURCE)
 export const ORGANIZATION_LOGO = '/logo-org.png'
 
 /** Keep in sync with server/src/seo/config.js formatPageTitle */
 export function formatPageTitle(title) {
-  const t = String(title || '').trim()
-  if (!t) return DEFAULT_TITLE
-  if (/ROBUSTINO/i.test(t)) return t
-  return `${t} — ROBUSTINO`
+  return formatSeoTitle(title, DEFAULT_TITLE)
 }
 
 /** Truncate plain text for meta description (~160 chars). */
@@ -45,9 +47,8 @@ export function absoluteUrl(pathOrUrl) {
 
 /**
  * @param {object} product
- * @param {{ parentSlug?: string }} [opts] — fallback if API has no parent_slug
  */
-export function productSeo(product, opts = {}) {
+export function productSeo(product) {
   if (!product) {
     return {
       title: DEFAULT_TITLE,
@@ -56,29 +57,21 @@ export function productSeo(product, opts = {}) {
       image: DEFAULT_OG_IMAGE,
     }
   }
-  const configOnly = !!product.show_only_on_main_model
-  const parentSlug = opts.parentSlug || product.parent_slug || null
-  const path = `/product/${product.slug}`
-  const canonicalPath =
-    configOnly && parentSlug ? `/product/${parentSlug}` : path
+  product = normalizeProductContent(product)
+  const path = entityPath('product', product) || '/products'
+  const canonicalPath = path
 
   const title = formatPageTitle(
-    product.seo_title?.trim() || `${product.name} — кресло ROBUSTINO`
+    getProductTitle(product)
   )
-  const description = configOnly
-    ? truncateMeta(
-        product.seo_description?.trim() ||
-          product.card_excerpt?.trim() ||
-          product.description ||
-          DEFAULT_DESCRIPTION,
-        140
-      )
-    : product.seo_description?.trim() ||
-      product.card_excerpt?.trim() ||
-      truncateMeta(product.description) ||
-      DEFAULT_DESCRIPTION
-  const image =
-    (Array.isArray(product.images) && product.images[0]) || DEFAULT_OG_IMAGE
+  const productDescription = getProductDescription(product)
+  const description =
+    product.seo_description?.trim() ||
+    product.card_excerpt?.trim() ||
+    truncateMeta(productDescription) ||
+    DEFAULT_DESCRIPTION
+  const sourceImage = firstProductImage(product)
+  const image = sourceImage ? previewImage(sourceImage) : DEFAULT_OG_IMAGE
 
   const crumbs = productBreadcrumbCrumbs(product.name, path)
   const breadcrumbLd = buildBreadcrumbListEntity(crumbs, absoluteUrl)
@@ -89,8 +82,9 @@ export function productSeo(product, opts = {}) {
     path,
     canonical: absoluteUrl(canonicalPath),
     image,
+    imageAlt: product.name,
     type: 'product',
-    noindex: configOnly,
+    noindex: Boolean(product.status && product.status !== 'published'),
     breadcrumbs: crumbs.map((c) => ({
       name: c.name,
       to: c.path,
@@ -98,13 +92,19 @@ export function productSeo(product, opts = {}) {
   }
 
   const graph = []
-  if (!configOnly) {
+  if (!product.status || product.status === 'published') {
     graph.push({
       '@type': 'Product',
       name: product.name,
-      description: truncateMeta(product.description || description, 500),
-      image: [absoluteUrl(image)],
+      description: truncateMeta(productDescription || description, 500),
+      image: [absoluteUrl(sourceImage || image)],
       brand: { '@type': 'Brand', name: 'ROBUSTINO' },
+      manufacturer: {
+        '@type': 'Organization',
+        name: 'РАТКО',
+        legalName: 'ООО «РАТКО М»',
+        url: 'https://ratco.ru/',
+      },
       sku: product.slug,
       url: absoluteUrl(path),
     })
@@ -137,19 +137,20 @@ export function articleSeo(article) {
     article.seo_description?.trim() ||
     truncateMeta(article.excerpt || article.subtitle || article.content) ||
     DEFAULT_DESCRIPTION
-  const image = article.cover_image || DEFAULT_OG_IMAGE
+  const image = article.cover_image ? previewImage(article.cover_image) : DEFAULT_OG_IMAGE
   return {
     title,
     description,
-    path: `/article/${article.slug}`,
+    path: entityPath('article', article),
     image,
+    imageAlt: article.title,
     type: 'article',
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': 'Article',
       headline: article.title,
       description,
-      image: absoluteUrl(image),
+      image: absoluteUrl(article.cover_image || image),
       datePublished: article.published_at || article.article_date || undefined,
       author: { '@type': 'Organization', name: 'ROBUSTINO' },
       publisher: {
@@ -160,7 +161,7 @@ export function articleSeo(article) {
           url: absoluteUrl(ORGANIZATION_LOGO),
         },
       },
-      url: absoluteUrl(`/article/${article.slug}`),
+      url: absoluteUrl(entityPath('article', article)),
     },
   }
 }
@@ -172,7 +173,7 @@ export function pageSeo(link) {
   return {
     title: formatPageTitle(name),
     description,
-    path: key ? `/page/${key}` : '/',
+    path: key ? entityPath('page', link) : '/',
     image: DEFAULT_OG_IMAGE,
     type: 'website',
   }
@@ -184,6 +185,13 @@ function homeBaseGraph() {
       '@type': 'Organization',
       name: 'ROBUSTINO',
       url: SITE_URL,
+      email: 'info@ratco.ru',
+      parentOrganization: {
+        '@type': 'Organization',
+        name: 'РАТКО',
+        legalName: 'ООО «РАТКО М»',
+        url: 'https://ratco.ru/',
+      },
       logo: {
         '@type': 'ImageObject',
         url: absoluteUrl(ORGANIZATION_LOGO),

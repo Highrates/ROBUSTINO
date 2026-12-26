@@ -406,9 +406,16 @@ SPA-хиты: `src/components/common/YandexMetrika.jsx`. Цели (`reachGoal`):
 - YML: офферы только с `feed_price > 0` и фото; `available` по точным значениям «Наличие»
 - Миграция: `db/migrations/20261002_seo_fields.sql` (`seo_title`, `seo_description`, `feed_price`)
 - Логотип Organization: `/logo-org.png` (512×512); OG default: `/hero-Archi.png`
-- nginx-фрагмент: `deploy/nginx-seo.conf.example`
+- nginx-фрагмент: `deploy/nginx-seo.conf.example`; применение: `bash scripts/patch-nginx-seo.sh`
+- Основной домен: `bash scripts/setup-canonical-domain.sh` расширяет сертификат Let's Encrypt на `robustino.ru` и `www.robustino.ru`, настраивает перезагрузку nginx после продления и 301 со всех HTTP и www-адресов на `https://robustino.ru` с сохранением пути и параметров
 - Прогрев кэша: `node server/scripts/warm-seo-cache.mjs` или `POST /api/seo/warm-cache` (auth); invalidate/warm на publish/delete/slug и FAQ pages
-- Config-only товары (`show_only_on_main_model`): вне sitemap, `noindex, follow`, canonical → parent (если есть), без Product JSON-LD
+- Все опубликованные товары, включая конфигурации (`show_only_on_main_model`), входят в sitemap, имеют собственный canonical и Product JSON-LD. `show_only_on_main_model` влияет только на отображение в каталоге
+- Начальный HTML главной, `/products`, `/projects` и `/articles` содержит списки и обычные ссылки на опубликованные материалы
+- Если описание товара пустое или содержит заглушку «Описание», используется другой текст карточки или описание из названия и типа (`shared/productDescription.js`)
+- Сохранение недостающих описаний в БД: `cd /root/robustino-api && node scripts/backfill-product-descriptions.mjs` (запускается при деплое API; `--dry-run` для предварительной проверки). Этот же скрипт сохраняет исправления названий и метаданных товаров из `shared/productContent.js`, не изменяя адреса страниц.
+- Обновление превью ссылок после загрузки новых изображений: `python3 scripts/generate-og-images.py` (требуется Pillow). Скрипт создаёт JPEG 1200×630 в `public/og` и обновляет `shared/ogImages.js`; для изображений без подготовленного превью используется исходный файл.
+- Проверка sitemap и обход без JS: `node scripts/check-sitemap.mjs --report /tmp/robustino-crawl.json`; после деплоя `--submit` отправляет проверенные URL через IndexNow (Яндекс, Bing). Для Google sitemap отправляется в Search Console
+- Неизвестные маршруты и неопубликованные материалы возвращают HTTP 404 с навигацией и `noindex`; приватные ссылки и админка закрыты от индексации
 - Перелинковка: product → `/projects` + статьи; article → CTA в `/products` и `/projects`
 - FAQ internal pages: `/page/:slug` (миграция `20261004_faq_links_slug.sql`); UUID → 301 на slug
 - Главная: JSON-LD `@graph` включает `FAQPage` из активных FAQ (клиент + SEO-shell; warm `/` при CRUD FAQ)

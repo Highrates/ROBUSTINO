@@ -1,3 +1,4 @@
+import { normalizeProductContent } from '../../../shared/productContent.js'
 import { Router } from 'express'
 import { query } from '../db.js'
 import { optionalAuth, requireAuth } from '../auth.js'
@@ -22,7 +23,7 @@ router.get('/', optionalAuth, async (_req, res) => {
        ORDER BY p.display_order ASC NULLS LAST, p.created_at DESC
        LIMIT 1000`
     )
-    res.json(rows)
+    res.json(rows.map((row) => ({ ...row, products: normalizeProductContent(row.products) })))
   } catch (e) {
     fail(res, e)
   }
@@ -50,7 +51,7 @@ router.get('/:id', async (req, res) => {
       [req.params.id]
     )
     if (!rows[0]) return res.status(404).json({ error: 'Не найден' })
-    res.json(rows[0])
+    res.json({ ...rows[0], products: normalizeProductContent(rows[0].products) })
   } catch (e) {
     fail(res, e)
   }

@@ -26,7 +26,15 @@ const Footer = () => {
               </a>
             )}
 
-            <span className="footer-brand">@Robustino</span>
+            <div className="footer-company">
+              <span className="footer-brand">
+                ROBUSTINO — бренд фабрики{' '}
+                <a href="https://ratco.ru/">РАТКО</a>
+              </span>
+              <a className="footer-brand footer-contact" href="mailto:info@ratco.ru">
+                info@ratco.ru
+              </a>
+            </div>
           </div>
         </div>
       </div>

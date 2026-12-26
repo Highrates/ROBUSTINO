@@ -32,6 +32,7 @@ const useArticlesStore = create((set, get) => ({
     // Если кэш свежий и не форсируем обновление - возвращаем из кэша
     if (!force && hasData && isCacheFresh) {
       console.log(`[Articles] Using cache (age: ${Math.round(cacheAge / 1000)}s)`)
+      set({ error: null })
       return
     }
     

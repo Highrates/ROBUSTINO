@@ -134,6 +134,11 @@ const About = () => {
               </div>
               <div ref={aboutContentRightRef} className="about-page-content-right">
                 <div className="about-page-story">
+                  <p className="about-page-story-text">
+                    ROBUSTINO — бренд кресел фабрики{' '}
+                    <a href="https://ratco.ru/" style={{ textDecoration: 'underline' }}>РАТКО</a>{' '}
+                    (ООО «РАТКО М», Обнинск).
+                  </p>
                   <div className="about-page-story-item">
                     <div className="about-page-story-label">
                       <p className="about-page-story-date">

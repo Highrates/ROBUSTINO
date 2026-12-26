@@ -1,4 +1,6 @@
+import { isGeneratedPreview } from '@shared/ogPreview.js'
 import { Helmet } from 'react-helmet-async'
+import { normalizeSeoText } from '@shared/productContent.js'
 import {
   absoluteUrl,
   DEFAULT_TITLE,
@@ -19,6 +21,7 @@ export default function SeoHead({
   /** Absolute or path override for canonical / og:url (e.g. parent product). */
   canonical,
   image,
+  imageAlt,
   type = 'website',
   jsonLd,
   noindex = false,
@@ -27,12 +30,13 @@ export default function SeoHead({
     ? (/^https?:\/\//i.test(canonical) ? canonical : absoluteUrl(canonical))
     : absoluteUrl(path)
   const fullTitle = formatPageTitle(title)
+  description = normalizeSeoText(description || '')
   const ogImage = absoluteUrl(image || DEFAULT_OG_IMAGE)
   const ogType =
     type === 'product' ? 'product' : type === 'article' ? 'article' : 'website'
 
   return (
-    <Helmet>
+    <Helmet defer={false}>
       <title>{fullTitle}</title>
       <meta name="description" content={description} />
       <link rel="canonical" href={url} />
@@ -43,12 +47,18 @@ export default function SeoHead({
       <meta property="og:description" content={description} />
       <meta property="og:url" content={url} />
       <meta property="og:type" content={ogType} />
+      <meta property="og:locale" content="ru_RU" />
       <meta property="og:image" content={ogImage} />
+      <meta property="og:image:alt" content={imageAlt || fullTitle} />
+      {isGeneratedPreview(ogImage) && <meta property="og:image:type" content="image/jpeg" />}
+      {isGeneratedPreview(ogImage) && <meta property="og:image:width" content="1200" />}
+      {isGeneratedPreview(ogImage) && <meta property="og:image:height" content="630" />}
 
       <meta name="twitter:card" content="summary_large_image" />
       <meta name="twitter:title" content={fullTitle} />
       <meta name="twitter:description" content={description} />
       <meta name="twitter:image" content={ogImage} />
+      <meta name="twitter:image:alt" content={imageAlt || fullTitle} />
 
       {jsonLd && (
         <script type="application/ld+json">

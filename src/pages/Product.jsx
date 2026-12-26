@@ -16,7 +16,10 @@ import { trackObjectView, trackProductView } from '@/utils/yandexMetrika'
 import SeoHead from '@components/common/SeoHead'
 import Breadcrumbs from '@components/common/Breadcrumbs'
 import { productSeo } from '@/utils/seo'
+import { getProductDescription, hasProductDescription, plainText } from '@shared/productDescription.js'
+import { ARCHI_W_ID, getProductHeading } from '@shared/productContent.js'
 import Loader from '@components/common/Loader'
+import NotFound from '@pages/NotFound'
 
 // Register ScrollTrigger plugin
 gsap.registerPlugin(ScrollTrigger)
@@ -780,6 +783,9 @@ const Product = () => {
 
   // Показываем ошибку только если есть ошибка или продукт не найден после загрузки
   if ((error || (!currentProduct && !loading)) && slug) {
+    if (!error || error === 'Продукт не найден' || /не опубликован/.test(error)) {
+      return <NotFound />
+    }
     return (
       <div className="product-page relative bg-main-bg">
         <SeoHead title="Продукт не найден — ROBUSTINO" description="Каталог кресел ROBUSTINO" path="/products" noindex />
@@ -880,7 +886,14 @@ const Product = () => {
               <div className="product-titles inline-flex flex-col justify-start items-center gap-0.5">
                 {/* Product Name (основной заголовок) */}
                 <h1 className="product-page-title text-[24px] text-main-text uppercase">
-                  {currentProduct?.name || 'Название продукта'}
+                  {currentProduct?.id === ARCHI_W_ID ? (
+                    <>
+                      {currentProduct.name}{' '}
+                      <span className="product-page-purpose">Кресло для конференц-залов</span>
+                    </>
+                  ) : (
+                    getProductHeading(currentProduct)
+                  )}
                 </h1>
 
                 {/* Subtitle (тип) */}
@@ -1234,12 +1247,16 @@ const Product = () => {
             <div className="product-details-content">
               {/* Описание — на мобилке первым, на десктопе справа */}
               <div ref={pdcRightRef} className="product-details-description">
-                {currentProduct?.description && (
+                {hasProductDescription(currentProduct) ? (
                   <div 
                     className="project-modal-description"
                     dangerouslySetInnerHTML={{ __html: currentProduct.description }}
                   />
-                )}
+                ) : currentProduct ? (
+                  <div className="project-modal-description">
+                    {plainText(getProductDescription(currentProduct))}
+                  </div>
+                ) : null}
               </div>
 
               {/* Боковая колонка: проекты, фото, ссылки */}

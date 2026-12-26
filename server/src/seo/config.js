@@ -1,3 +1,5 @@
+import { previewImage, DEFAULT_PREVIEW_SOURCE } from '../../../shared/ogPreview.js'
+import { formatSeoTitle } from '../../../shared/productContent.js'
 import path from 'path'
 import { fileURLToPath } from 'url'
 
@@ -23,17 +25,14 @@ export const DEFAULT_DESCRIPTION =
   'Производитель кресел ROBUSTINO: кресла для актовых, зрительных и конференц-залов. Каталог моделей, проекты и обивка.'
 
 /** Default Open Graph image (static pages / fallback). */
-export const DEFAULT_OG_IMAGE = '/hero-Archi.png'
+export const DEFAULT_OG_IMAGE = previewImage(DEFAULT_PREVIEW_SOURCE)
 
 /** Raster logo for Organization JSON-LD (Google prefers PNG/JPG, ≥112px). */
 export const ORGANIZATION_LOGO = '/logo-org.png'
 
 /** Ensure title brand suffix is consistent for bots and SPA. */
 export function formatPageTitle(title) {
-  const t = String(title || '').trim()
-  if (!t) return DEFAULT_TITLE
-  if (/ROBUSTINO/i.test(t)) return t
-  return `${t} — ROBUSTINO`
+  return formatSeoTitle(title, DEFAULT_TITLE)
 }
 
 export function absoluteUrl(pathOrUrl) {
@@ -44,7 +43,7 @@ export function absoluteUrl(pathOrUrl) {
 }
 
 export function resolveOgImage(imagePath) {
-  return absoluteUrl(imagePath || DEFAULT_OG_IMAGE)
+  return absoluteUrl(imagePath ? previewImage(imagePath) : DEFAULT_OG_IMAGE)
 }
 
 export function truncateMeta(text, max = 160) {

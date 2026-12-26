@@ -5,6 +5,7 @@ import Footer from '@components/common/Footer'
 import useArticlesStore from '@store/articlesStore'
 import Loader from '@components/common/Loader'
 import SeoHead from '@components/common/SeoHead'
+import ListingIntro from '@components/common/ListingIntro'
 import { STATIC_PAGES } from '@/utils/seo'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
@@ -185,6 +186,7 @@ const Articles = () => {
                 <h1 className="hero-text">ВСЕ СТАТЬИ</h1>
                 <span className="all-articles-count">{publishedArticles.length}</span>
               </div>
+              <ListingIntro path="/articles" />
               
               {loading && (
                 <div className="flex justify-center items-center py-20">
